@@ -3,16 +3,9 @@ import { z } from 'zod';
 import { UNIT_TITLE_MAX, UNIT_DESCRIPTION_MAX } from '@mathchois/shared';
 import { authenticate } from '../middleware/auth.js';
 import { requireRole } from '../middleware/roleGuard.js';
-import { isClassroomOwner, isClassroomMember } from '../services/classroom.service.js';
+import { isClassroomOwner, canAccessClassroom } from '../services/classroom.service.js';
 import * as svc from '../services/unit.service.js';
 import { loadCopySources, copyUnitsToClassroom } from '../services/unitCopy.service.js';
-
-/** 교실 소유 교사 또는 소속 학생인지 — 단원 목록 접근 가드 (classroomVideos.ts 와 같은 규칙) */
-async function canAccessClassroom(req: FastifyRequest, classroomId: string): Promise<boolean> {
-  if (req.user.role === 'teacher') return isClassroomOwner(classroomId, req.user.sub);
-  if (req.user.role === 'student') return isClassroomMember(classroomId, req.user.sub);
-  return false;
-}
 
 const titleSchema = z.string().trim().min(1, '단원 이름을 입력하세요').max(UNIT_TITLE_MAX, `단원 이름은 ${UNIT_TITLE_MAX}자 이하로 입력하세요`);
 // 빈 문자열은 null 로 저장한다.
@@ -74,7 +67,7 @@ export async function unitRoutes(app: FastifyInstance) {
   }
 
   app.get<{ Params: { cid: string } }>('/api/classrooms/:cid/units', auth, async (req, reply) => {
-    if (!(await canAccessClassroom(req, req.params.cid))) {
+    if (!(await canAccessClassroom(req.params.cid, req.user))) {
       return reply.status(403).send({ error: '접근 권한이 없습니다' });
     }
     return svc.listUnits(req.params.cid, { includeHidden: req.user.role !== 'student' });

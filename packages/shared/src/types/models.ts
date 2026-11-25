@@ -7,7 +7,8 @@ export interface Classroom {
   id: string;
   name: string;
   teacherId: string;
-  classCode: string;
+  /** 참가 코드 — 소유 교사 응답에만 실린다 (학생 응답에는 없다) */
+  classCode?: string;
   /** 공책 표지 색. 구 데이터·구 서버 응답이면 null → 자동 배정 */
   color: ClassroomColor | null;
   createdAt: string;

@@ -1,5 +1,5 @@
 import { eq, and, or, count, desc, ne, inArray } from 'drizzle-orm';
-import type { ClassroomColor } from '@mathchois/shared';
+import type { ClassroomColor, TokenPayload } from '@mathchois/shared';
 import { db } from '../config/database.js';
 import { collectFileUrls } from '../utils/fileUrls.js';
 import { classrooms, classroomMembers, profiles, chapters, pages, assignments, assignmentPages } from '../db/schema.js';
@@ -39,7 +39,7 @@ export async function getTeacherClassrooms(teacherId: string) {
   return rows;
 }
 
-/** 학생 교실 목록 (멤버 수 포함) */
+/** 학생 교실 목록 (멤버 수 포함) — 참가 코드(classCode)는 교사 전용이라 싣지 않는다 */
 export async function getStudentClassrooms(studentId: string) {
   // 학생이 속한 교실 ID 먼저 가져오기
   const memberRows = await db
@@ -57,7 +57,6 @@ export async function getStudentClassrooms(studentId: string) {
       id: classrooms.id,
       name: classrooms.name,
       teacherId: classrooms.teacherId,
-      classCode: classrooms.classCode,
       createdAt: classrooms.createdAt,
       color: classrooms.color,
       aiHubEnabled: classrooms.aiHubEnabled,
@@ -276,4 +275,18 @@ export async function isClassroomMember(classroomId: string, studentId: string):
     )
     .limit(1);
   return rows.length > 0;
+}
+
+/**
+ * 교실 단위 조회 공통 접근 가드 — 소유 교사 또는 소속 학생만 true.
+ * 교실 상세·구성원·챕터·과제·게시판·모둠·학급 영상·단원 목록이 함께 쓴다.
+ * 관리자도 교사 역할이라 자기 교실만 본다 (전체 교실은 /api/admin/* 가 따로 보인다).
+ */
+export async function canAccessClassroom(
+  classroomId: string,
+  user: Pick<TokenPayload, 'sub' | 'role'>,
+): Promise<boolean> {
+  if (user.role === 'teacher') return isClassroomOwner(classroomId, user.sub);
+  if (user.role === 'student') return isClassroomMember(classroomId, user.sub);
+  return false;
 }

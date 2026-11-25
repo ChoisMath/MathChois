@@ -2,19 +2,12 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { authenticate } from '../middleware/auth.js';
 import { requireRole } from '../middleware/roleGuard.js';
-import { isClassroomOwner, isClassroomMember } from '../services/classroom.service.js';
+import { isClassroomOwner, canAccessClassroom } from '../services/classroom.service.js';
 import { getVideoById } from '../services/video.service.js';
 import * as svc from '../services/classroomVideo.service.js';
 import { isUnitInClassroom } from '../services/unit.service.js';
 import { getIO } from '../socket/index.js';
 import { emitVideoCommentChanged } from '../socket/handlers/videos.js';
-
-/** 교실 소유 교사 또는 소속 학생인지 — 학급 영상/댓글 공통 접근 가드 */
-async function canAccessClassroom(req: FastifyRequest, classroomId: string): Promise<boolean> {
-  if (req.user.role === 'teacher') return isClassroomOwner(classroomId, req.user.sub);
-  if (req.user.role === 'student') return isClassroomMember(classroomId, req.user.sub);
-  return false;
-}
 
 async function loadClassroomVideoOr404(req: FastifyRequest, reply: FastifyReply, id: string) {
   const cv = await svc.getClassroomVideoById(id);
@@ -22,7 +15,7 @@ async function loadClassroomVideoOr404(req: FastifyRequest, reply: FastifyReply,
     reply.status(404).send({ error: '학급 영상을 찾을 수 없습니다' });
     return null;
   }
-  if (!(await canAccessClassroom(req, cv.classroomId))) {
+  if (!(await canAccessClassroom(cv.classroomId, req.user))) {
     reply.status(403).send({ error: '접근 권한이 없습니다' });
     return null;
   }
@@ -48,7 +41,7 @@ export async function classroomVideoRoutes(app: FastifyInstance) {
   // ─── 학급 배정 ───────────────────────────────────
 
   app.get<{ Params: { cid: string } }>('/api/classrooms/:cid/videos', auth, async (req, reply) => {
-    if (!(await canAccessClassroom(req, req.params.cid))) {
+    if (!(await canAccessClassroom(req.params.cid, req.user))) {
       return reply.status(403).send({ error: '접근 권한이 없습니다' });
     }
     return svc.listClassroomVideos(req.params.cid, { studentView: req.user.role === 'student' });
@@ -159,7 +152,7 @@ export async function classroomVideoRoutes(app: FastifyInstance) {
 
   /** 학급 전체 영상의 시청 기록 — 학생: 본인 맵(cvId→progress), 교사: 집계 맵(cvId→{watched,completed,total}) */
   app.get<{ Params: { cid: string } }>('/api/classrooms/:cid/videos/progress', auth, async (req, reply) => {
-    if (!(await canAccessClassroom(req, req.params.cid))) {
+    if (!(await canAccessClassroom(req.params.cid, req.user))) {
       return reply.status(403).send({ error: '접근 권한이 없습니다' });
     }
     if (req.user.role === 'teacher') return svc.getProgressStatsByClassroom(req.params.cid);
@@ -178,7 +171,7 @@ export async function classroomVideoRoutes(app: FastifyInstance) {
 
   /** 학급의 영상별 미읽음 댓글 수 → VideoUnreadCounts */
   app.get<{ Params: { cid: string } }>('/api/classrooms/:cid/videos/unread', auth, async (req, reply) => {
-    if (!(await canAccessClassroom(req, req.params.cid))) {
+    if (!(await canAccessClassroom(req.params.cid, req.user))) {
       return reply.status(403).send({ error: '접근 권한이 없습니다' });
     }
     return svc.getUnreadCountsForClassroom(req.params.cid, { id: req.user.sub, isTeacher: req.user.role === 'teacher' });

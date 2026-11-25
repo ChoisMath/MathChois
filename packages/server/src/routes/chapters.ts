@@ -15,7 +15,7 @@ import {
   isLinkedChapter,
 } from '../services/chapter.service.js';
 import { getPageFileUrls, findSharedFileUrls } from '../services/page.service.js';
-import { isClassroomOwner } from '../services/classroom.service.js';
+import { isClassroomOwner, canAccessClassroom } from '../services/classroom.service.js';
 import { isUnitInClassroom } from '../services/unit.service.js';
 import { removeFile, urlToStoragePath, removeDirectoryIfEmpty, urlToParentDir } from '../services/storage.service.js';
 
@@ -32,7 +32,10 @@ export async function chapterRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { cid: string } }>('/api/classrooms/:cid/chapters', {
     preHandler: [authenticate],
-  }, async (request) => {
+  }, async (request, reply) => {
+    if (!(await canAccessClassroom(request.params.cid, request.user))) {
+      return reply.status(403).send({ error: 'Access denied' });
+    }
     // 학생에게는 숨김 단원의 챕터를 목록에서 뺀다(상세 주소 접근은 막지 않는다).
     return getChaptersByClassroom(request.params.cid, { studentView: request.user.role === 'student' });
   });
