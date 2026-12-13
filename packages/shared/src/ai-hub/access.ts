@@ -16,7 +16,7 @@ export function aiHubAbilities(a: AiHubAccessInput): AiHubAbilities {
   const allowed = canUseAiHub(a);
   return {
     allowed,
-    canEdit: allowed && (a.isAdmin || a.role === 'teacher'), // 빈칸·옵션·복사
+    canEdit: allowed,                                       // 빈칸·옵션·복사·장면표 보기 — 허브에 들어올 수 있으면 누구나(학생 포함)
     canEditOriginal: allowed && a.isAdmin,                  // 원본 프롬프트 저장
   };
 }

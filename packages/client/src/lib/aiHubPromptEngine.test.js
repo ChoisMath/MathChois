@@ -51,6 +51,12 @@ it('rows: long video adds L.long line under the len line', () => {
   expect(rs.length).toBe(2); expect(rs[1].some((s) => s.o === 'long')).toBe(true);
   expect(rows('- Length: {{@len}}\n', { st: { len: 30 }, L: L.ko, lang: 'ko' }).length).toBe(1);
 });
+it('default state: no logo file (logo line and file are left out)', () => {
+  expect(DEF.logo).toBe(false);
+  expect(state(null).logo).toBe(false);
+  expect(finalPrompt({ tpl: V2, lang: 'en' })).not.toContain(L.en.logo);
+  expect(finalPrompt({ tpl: V2, st: { logo: true }, lang: 'en' })).toContain(L.en.logo);
+});
 it('validateTemplate', () => {
   expect(validateTemplate(V2)).toEqual([]);
   expect(validateTemplate('{{#magic}}- x')).toEqual(['1행: 알 수 없는 조건 magic']);

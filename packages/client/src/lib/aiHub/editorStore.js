@@ -1,6 +1,6 @@
 /**
  * 모션 프롬프트 편집기 상태 — 오빠두 light.js 의 S(빈칸 값)·OS(옵션)·msl-len-own·msl-lang 을 순수 함수로 옮겼다.
- * 모든 스타일이 한 벌을 함께 쓴다(값을 바꾸고 다른 스타일로 넘어가도 그대로). 저장은 localStorage(교사 브라우저마다).
+ * 모든 스타일이 한 벌을 함께 쓴다(값을 바꾸고 다른 스타일로 넘어가도 그대로). 저장은 localStorage(브라우저마다).
  *
  * Store = {
  *   fill: { v: { 칸 열쇠: 값 }, off: { 칸 열쇠: true(끔) | false(켬) } },   // 사용자가 손댄 것만
@@ -8,7 +8,7 @@
  *   lang: 'en' | 'ko',      // 프롬프트 언어(복사할 글)
  *   lenOwn: boolean,        // 길이를 직접 정했나 — 아니면 편마다 그 예시의 secs 를 따라간다
  *   sound: boolean,         // 영상 소리 켜기
- *   withTables: boolean,    // 복사할 때 장면표·소리 큐 표를 붙이나(me.chois.pro 기능)
+ *   withTables: boolean,    // 복사할 때 장면표·소리 큐 표를 붙이나(me.chois.pro 기능) — 기본 끔
  * }
  *
  * 칸 열쇠: 영문 틀의 칸 이름. 국문 틀의 같은 자리 칸(개수가 같을 때)도 같은 열쇠를 써서 언어를 바꿔도 값이 따라간다.
@@ -23,7 +23,12 @@ export const KEYS = {
   lenOwn: 'aiHub.lenOwn',
   sound: 'aiHub.sound',
   withTables: 'aiHub.withTables',
+  defaultsV: 'aiHub.defaultsV',
 };
+
+/* 기본값 판. 2 = 장면표·소리 큐 미포함 + 로고 파일 없음. 그 전에 저장된 브라우저에는 새 기본값을 한 번 적용한다
+   (loadStore) — 저장할 때 이 판을 적어 두므로 그 뒤 직접 켠 값은 남는다. */
+const DEFAULTS_V = '2';
 
 /** 옛 틀(01–50)에서 위에 늘 보이는 칸(채널마다 다른 것) — 나머지는 「세부 설정」 안. 국문 이름으로 비교한다. */
 export const MAIN_KEYS = ['채널 이름', '브랜드 이름', '한 줄 소개', '주제', '숫자'];
@@ -61,14 +66,16 @@ export function migrateChannelName(store) {
 }
 
 export function loadStore(storage) {
-  const opt = parse(get(storage, KEYS.opt));
+  const current = get(storage, KEYS.defaultsV) === DEFAULTS_V;
+  const saved = parse(get(storage, KEYS.opt));
+  const opt = isPlainObject(saved) && !current ? { ...saved, logo: DEF.logo } : saved;
   return migrateChannelName({
     fill: cleanFill(parse(get(storage, KEYS.fill))),
     opt: state(isPlainObject(opt) ? opt : null),
     lang: get(storage, KEYS.lang) === 'ko' ? 'ko' : 'en',
     lenOwn: get(storage, KEYS.lenOwn) === 'true',
     sound: get(storage, KEYS.sound) === 'true',
-    withTables: get(storage, KEYS.withTables) !== 'false',
+    withTables: current && get(storage, KEYS.withTables) === 'true',
   });
 }
 
@@ -79,6 +86,7 @@ export function saveStore(storage, store) {
   set(storage, KEYS.lenOwn, String(!!store.lenOwn));
   set(storage, KEYS.sound, String(!!store.sound));
   set(storage, KEYS.withTables, String(!!store.withTables));
+  set(storage, KEYS.defaultsV, DEFAULTS_V);
 }
 
 /** 이 편에 쓸 길이 — 사람이 길이를 바꾸기 전에는 그 예시의 길이(없으면 10초), 한 번 바꾸면 모든 편에 그 값. */
