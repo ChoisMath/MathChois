@@ -15,7 +15,7 @@
  *   \{{…}}        글자 그대로
  *   옛 틀(01–50)은 @ · # 이 없을 뿐 같은 규칙이다(isV2 = @ 나 # 가 있는 틀).
  *
- * 상태 st = { style:'a'|'b', logo, sound, music, render:'hf'|'remotion', len:초, ratio:'16:9'…, lang:'ko'… } · 기본값 DEF(방식 기본 = 내 주제에 맞게)
+ * 상태 st = { style:'a'|'b', logo, sound, music, render:'hf'|'remotion', len:초, ratio:'16:9'…, lang:'ko'… } · 기본값 DEF(방식 기본 = 내 주제에 맞게 · 로고 파일 없음)
  *   렌더링 = HyperFrames / Remotion 둘 중 하나(그 밖의 값은 hf 로 읽는다)
  *   길이 = 초 고정 숫자(LEN 최소~최대) · 화면 = 30fps 고정 + 비율만 고르기(RATIOS) · 화면 글자 = 언어 고르기(LANGS)
  * 글 표 L = motionOpts.ts 의 MOTION_OPTS.en / .ko(오빠두 v2opts 그대로)
@@ -43,7 +43,7 @@ export type Row = [string, string, string];
 
 const TOK = /(\\)?\{\{([?\-@#]?)([^=}\n]+)(?:=([^}\n]*))?\}\}/g;
 const HEAD_COND = /^\{\{#(!?[a-z]+)\}\}/;
-export const DEF = { style: 'b', logo: true, sound: true, music: false, render: 'hf', len: 10, ratio: '16:9', lang: 'ko' } as const satisfies PromptState;
+export const DEF = { style: 'b', logo: false, sound: true, music: false, render: 'hf', len: 10, ratio: '16:9', lang: 'ko' } as const satisfies PromptState;
 /* 길이(초) — 연출(첫 1초 · 절정 하나 · 마지막 2초 멈춤)이 짧은 인트로에 맞춰져 있어
    long(30초)을 넘기면 길이 줄 바로 아래에 「두세 막으로 짠다」 한 줄(글 표 L.long)을 붙인다 — 틀마다 고치지 않고 여기서(rows). */
 export const LEN = { min: 3, max: 90, long: 30 } as const;

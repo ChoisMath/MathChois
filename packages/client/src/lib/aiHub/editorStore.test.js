@@ -78,7 +78,8 @@ it('loadStore defaults when storage empty or broken', () => {
     expect(st.opt).toEqual(DEF);
     expect(st.fill).toEqual({ v: {}, off: {} });
     expect(st.lang).toBe('en');
-    expect(st.withTables).toBe(true);
+    expect(st.withTables).toBe(false);
+    expect(st.opt.logo).toBe(false);
     expect(st.sound).toBe(false);
     expect(st.lenOwn).toBe(false);
   }
@@ -88,10 +89,25 @@ it('saveStore → loadStore round-trips under the exact keys; broken storage doe
   const s = mem();
   const st = { fill: { v: { Tagline: 'A' }, off: { Logo: true } }, opt: { ...DEF, ratio: '9:16', len: 20 }, lang: 'ko', lenOwn: true, sound: true, withTables: false };
   saveStore(s, st);
-  expect(Object.keys(s.dump()).sort()).toEqual(['aiHub.fill', 'aiHub.lang', 'aiHub.lenOwn', 'aiHub.opt', 'aiHub.sound', 'aiHub.withTables']);
+  expect(Object.keys(s.dump()).sort()).toEqual(['aiHub.defaultsV', 'aiHub.fill', 'aiHub.lang', 'aiHub.lenOwn', 'aiHub.opt', 'aiHub.sound', 'aiHub.withTables']);
   expect(loadStore(s)).toEqual(st);
   expect(() => saveStore(mem({}, { broken: true }), st)).not.toThrow();
   expect(() => saveStore(null, st)).not.toThrow();
+});
+
+it('loadStore applies the new defaults (no tables, no logo) once to values saved before them, then keeps what the user picks', () => {
+  // 옛 기본값(장면표 포함·로고 있음)으로 저장된 브라우저 — 판 표시가 없다
+  const old = mem({ [KEYS.opt]: JSON.stringify({ ...DEF, logo: true, ratio: '9:16' }), [KEYS.withTables]: 'true', [KEYS.lang]: 'ko' });
+  const st = loadStore(old);
+  expect(st.withTables).toBe(false);
+  expect(st.opt.logo).toBe(false);
+  expect(st.opt.ratio).toBe('9:16'); // 다른 설정은 그대로
+  expect(st.lang).toBe('ko');
+  // 그 뒤 직접 켠 값은 남는다
+  saveStore(old, { ...st, withTables: true, opt: { ...st.opt, logo: true } });
+  const again = loadStore(old);
+  expect(again.withTables).toBe(true);
+  expect(again.opt.logo).toBe(true);
 });
 
 it('effectiveLen follows item.secs until user sets length', () => {

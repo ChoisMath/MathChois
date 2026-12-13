@@ -153,7 +153,7 @@ videos are moved instead of duplicated, and each video's 필기 챕터 is re-lin
   (`@mathchois/shared` `ai-hub/access.ts`, same function on server `requireAiHub`/`GET /api/ai/access` and client guard):
   logged-in teachers/admins always; a student only if one of their classrooms has `classrooms.ai_hub_enabled`
   (teacher switch **"학생에게 AI활용 열기"** in the `#` panel of ClassroomDetail; the **AI활용** button shows in the header
-  when allowed). Editor: blanks/options/copy for any teacher (browser-local), original template + shot/cue tables admin only
+  when allowed). Editor: blanks/options/copy + viewing the shot/cue tables for anyone allowed into the hub, students included (`canEdit`, browser-local; copy defaults: shot/cue tables not appended, no logo file), editing the original template + shot/cue tables admin only
   (`PUT /api/ai/motion/:id/prompt`). **Data**: the catalog (106 motion / 748 slide at stage 1; grows with `ai:oppadu`; `source: chois|school|oppadu`) lives in
   git at `packages/shared/src/ai-hub/*.data.ts`; prompts in Postgres (`ai_motion_prompts`, `ai_slide_prompts`); media +
   `manifest/{motion,slide,brand}.json` in the Volume bucket `ai-hub` (public `/api/files/ai-hub/…?v=<sha8>` serves only motion/slide

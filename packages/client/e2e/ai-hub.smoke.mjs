@@ -102,7 +102,7 @@ try {
   await copyEn.waitFor({ timeout: 20000 });
   check('student: detail copy-prompt-en is enabled', await copyEn.isEnabled());
   check('student: detail copy-prompt-ko is enabled', await sp.getByTestId('copy-prompt-ko').isEnabled());
-  check('student: no edit link for students', (await sp.getByRole('link', { name: '빈칸 편집·장면표' }).count()) === 0);
+  check('student: edit link is shown to students too', (await sp.getByRole('link', { name: '빈칸 편집·장면표' }).count()) === 1);
   await shot(sp, '03-student-motion-detail');
 
   // ── 학생: 오빠두 원본(v2 틀)은 「예시 그대로」 로 복사된다 ──

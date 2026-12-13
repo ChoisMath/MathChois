@@ -27,7 +27,7 @@ const typing = (t) => t instanceof HTMLInputElement || t instanceof HTMLTextArea
  * 모션 프롬프트 편집기 `/ai/motion/:id/edit` — 오빠두 상세 창(#msl-d) 구성. 전체 화면(어두운 바탕), 허브 레이아웃 밖.
  * 머리(닫기·이전/다음·n / N·분류 › 이름·소리·원본 편집, 관리자에게는 그 밑에 웹에서 고친 원본 띠) / 왼쪽 영상·정보 /
  * 오른쪽 탭(프롬프트·장면표·소리 큐) 또는 원본 편집.
- * 교사·관리자만 — 학생은 상세로 돌려보낸다(열람 API 는 학생도 되므로 이 검사가 없으면 편집기가 그대로 열린다).
+ * 허브에 들어올 수 있으면 누구나(학생 포함, access.canEdit) — 빈칸·옵션은 브라우저에만 남고, 원본 편집은 관리자만(canEditOriginal).
  */
 export default function MotionEditorPage() {
   const { id } = useParams();

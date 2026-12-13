@@ -11,7 +11,8 @@ describe('ai-hub access', () => {
   ])('canUseAiHub(%o) = %s', (a, ok) => expect(canUseAiHub(a)).toBe(ok));
   it('abilities', () => {
     expect(aiHubAbilities({ role: null, isAdmin: false, allowedClassroomCount: 0 })).toEqual({ allowed: false, canEdit: false, canEditOriginal: false });
-    expect(aiHubAbilities({ role: 'student', isAdmin: false, allowedClassroomCount: 1 })).toEqual({ allowed: true, canEdit: false, canEditOriginal: false });
+    expect(aiHubAbilities({ role: 'student', isAdmin: false, allowedClassroomCount: 1 })).toEqual({ allowed: true, canEdit: true, canEditOriginal: false });
+    expect(aiHubAbilities({ role: 'student', isAdmin: false, allowedClassroomCount: 0 })).toEqual({ allowed: false, canEdit: false, canEditOriginal: false });
     expect(aiHubAbilities({ role: 'teacher', isAdmin: false, allowedClassroomCount: 0 })).toEqual({ allowed: true, canEdit: true, canEditOriginal: false });
     expect(aiHubAbilities({ role: 'teacher', isAdmin: true, allowedClassroomCount: 0 })).toEqual({ allowed: true, canEdit: true, canEditOriginal: true });
   });
